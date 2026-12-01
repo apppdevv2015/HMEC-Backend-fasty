@@ -16,6 +16,14 @@ const transporter = nodemailer.createTransport({
     },
 });
 
+transporter.verify()
+    .then(() => {
+        console.log("[SMTP_DIAGNOSTIC] Application SMTP authentication successful");
+    })
+    .catch((error) => {
+        console.error("[SMTP_DIAGNOSTIC] Application SMTP authentication failed:", error.message);
+    });
+
 async function sendEmailNow({ to, subject, html, attachments = [] }) {
     try {
         await transporter.sendMail({
