@@ -4,9 +4,9 @@ const transporter = nodemailer.createTransport({
     host: process.env.EMAIL_HOST || "sandbox.smtp.mailtrap.io",
     port: Number(process.env.EMAIL_PORT || 587),
     secure: String(process.env.EMAIL_SECURE || "false").toLowerCase() === "true",
-    pool: true,
-    maxConnections: Number(process.env.EMAIL_POOL_MAX_CONNECTIONS || 5),
-    maxMessages: Number(process.env.EMAIL_POOL_MAX_MESSAGES || 100),
+    //pool: true,
+    //maxConnections: Number(process.env.EMAIL_POOL_MAX_CONNECTIONS || 5),
+    //maxMessages: Number(process.env.EMAIL_POOL_MAX_MESSAGES || 100),
     connectionTimeout: Number(process.env.EMAIL_CONNECTION_TIMEOUT_MS || 5000),
     greetingTimeout: Number(process.env.EMAIL_GREETING_TIMEOUT_MS || 5000),
     socketTimeout: Number(process.env.EMAIL_SOCKET_TIMEOUT_MS || 10000),
@@ -23,6 +23,16 @@ transporter.verify()
     .catch((error) => {
         console.error("[SMTP_DIAGNOSTIC] Application SMTP authentication failed:", error.message);
     });
+
+console.log("[SMTP_RUNTIME_CONFIG]", {
+    host: process.env.EMAIL_HOST,
+    port: process.env.EMAIL_PORT,
+    userPresent: Boolean(process.env.EMAIL_USER),
+    passPresent: Boolean(process.env.EMAIL_PASS),
+    mailtrapUserPresent: Boolean(process.env.MAILTRAP_USER),
+    mailtrapPassPresent: Boolean(process.env.MAILTRAP_PASS),
+    cwd: process.cwd()
+});
 
 async function sendEmailNow({ to, subject, html, attachments = [] }) {
     try {
