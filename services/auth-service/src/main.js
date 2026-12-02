@@ -1,4 +1,6 @@
-require('dotenv').config();
+require('dotenv').config({
+    path: require('path').resolve(__dirname, '../../../.env')
+});
 const buildApp = require('./app');
 // const PORT = process.env.PORT || 3002;
 const PORT = process.env.PORT || process.env.AUTH_SERVICE_PORT || 3002;
