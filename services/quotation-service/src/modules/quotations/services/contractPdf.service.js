@@ -12,16 +12,16 @@ const LOGO_PATH = path.join(process.cwd(), "assets", "logo.png");
 let cachedLogoDataUrl = null;
 
 const COLORS = {
-  primary: "#123B73",
-  primaryLight: "#EAF2FD",
-  border: "#D7E3F2",
-  text: "#172B4D",
-  muted: "#64748B",
-  white: "#FFFFFF",
-  success: "#16A34A",
-  successLight: "#ECFDF3",
-  successBorder: "#B7E4C7",
-  tableHeader: "#EDF4FD",
+    primary: "#123B73",
+    primaryLight: "#EAF2FD",
+    border: "#D7E3F2",
+    text: "#172B4D",
+    muted: "#64748B",
+    white: "#FFFFFF",
+    success: "#16A34A",
+    successLight: "#ECFDF3",
+    successBorder: "#B7E4C7",
+    tableHeader: "#EDF4FD",
 };
 
 /* ============================================================
@@ -29,29 +29,29 @@ const COLORS = {
 ============================================================ */
 
 function getLogoDataUrl() {
-  if (cachedLogoDataUrl !== null) {
+    if (cachedLogoDataUrl !== null) {
+        return cachedLogoDataUrl;
+    }
+
+    if (!fs.existsSync(LOGO_PATH)) {
+        cachedLogoDataUrl = "";
+        return cachedLogoDataUrl;
+    }
+
+    const ext = path.extname(LOGO_PATH).toLowerCase();
+    const mimeMap = {
+        ".png": "image/png",
+    };
+    const mimeType = mimeMap[ext];
+
+    if (!mimeType) {
+        cachedLogoDataUrl = "";
+        return cachedLogoDataUrl;
+    }
+
+    const buffer = fs.readFileSync(LOGO_PATH);
+    cachedLogoDataUrl = `data:${mimeType};base64,${buffer.toString("base64")}`;
     return cachedLogoDataUrl;
-  }
-
-  if (!fs.existsSync(LOGO_PATH)) {
-    cachedLogoDataUrl = "";
-    return cachedLogoDataUrl;
-  }
-
-  const ext = path.extname(LOGO_PATH).toLowerCase();
-  const mimeMap = {
-    ".png": "image/png",
-  };
-  const mimeType = mimeMap[ext];
-
-  if (!mimeType) {
-    cachedLogoDataUrl = "";
-    return cachedLogoDataUrl;
-  }
-
-  const buffer = fs.readFileSync(LOGO_PATH);
-  cachedLogoDataUrl = `data:${mimeType};base64,${buffer.toString("base64")}`;
-  return cachedLogoDataUrl;
 }
 
 /* ============================================================
@@ -59,82 +59,82 @@ function getLogoDataUrl() {
 ============================================================ */
 
 function formatCurrency(amount) {
-  const numericAmount = Number(amount);
+    const numericAmount = Number(amount);
 
-  if (!Number.isFinite(numericAmount)) {
-    return "R 0.00";
-  }
+    if (!Number.isFinite(numericAmount)) {
+        return "R 0.00";
+    }
 
- return `R ${numericAmount.toLocaleString("en-ZA", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+    return `R ${numericAmount.toLocaleString("en-ZA", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    })}`;
 }
 
 function formatDate(value) {
-  if (!value) {
-    return "-";
-  }
+    if (!value) {
+        return "-";
+    }
 
-  const date = new Date(value);
+    const date = new Date(value);
 
-  if (Number.isNaN(date.getTime())) {
-    return "-";
-  }
+    if (Number.isNaN(date.getTime())) {
+        return "-";
+    }
 
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(date);
+    return new Intl.DateTimeFormat("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+    }).format(date);
 }
 
 function formatDateTime(value) {
-  if (!value) {
-    return "-";
-  }
+    if (!value) {
+        return "-";
+    }
 
-  const date = new Date(value);
+    const date = new Date(value);
 
-  if (Number.isNaN(date.getTime())) {
-    return "-";
-  }
+    if (Number.isNaN(date.getTime())) {
+        return "-";
+    }
 
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).format(date);
+    return new Intl.DateTimeFormat("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+    }).format(date);
 }
 
 function escapeHtml(value) {
-  if (value === null || value === undefined) {
-    return "";
-  }
+    if (value === null || value === undefined) {
+        return "";
+    }
 
-  return String(value)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
+    return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
 }
 
 function displayValue(value) {
-  if (value === null || value === undefined || String(value).trim() === "") {
-    return "-";
-  }
+    if (value === null || value === undefined || String(value).trim() === "") {
+        return "-";
+    }
 
-  return escapeHtml(value);
+    return escapeHtml(value);
 }
 
 function normalizeStatus(value) {
-  return String(value || "")
-    .trim()
-    .toUpperCase();
+    return String(value || "")
+        .trim()
+        .toUpperCase();
 }
 
 /* ============================================================
@@ -142,38 +142,45 @@ function normalizeStatus(value) {
 ============================================================ */
 
 function getSignatureDataUrl(signatureUrl) {
-  if (!signatureUrl) {
-    return null;
-  }
+    if (!signatureUrl) {
+        return null;
+    }
 
-  const cleanUrl = String(signatureUrl).split("?")[0];
+    const cleanUrl = String(signatureUrl).split("?")[0];
 
-  const relativePath = cleanUrl.replace(/^\/+/, "").replace(/\//g, path.sep);
+    const relativePath = cleanUrl.replace(/^\/+/, "").replace(/\//g, path.sep);
 
-  const signaturePath = path.resolve(process.cwd(), relativePath);
+    const signaturePath = path.resolve(process.cwd(), relativePath);
+    console.log('[SIGNATURE_PDF_DIAGNOSTIC]', {
+        cwd: process.cwd(),
+        signatureUrl,
+        relativePath,
+        signaturePath,
+        fileExists: fs.existsSync(signaturePath)
+    });
 
-  if (!fs.existsSync(signaturePath)) {
-    throw new Error(`Contract signature file not found: ${signatureUrl}`);
-  }
+    if (!fs.existsSync(signaturePath)) {
+        throw new Error(`Contract signature file not found: ${signatureUrl}`);
+    }
 
-  const extension = path.extname(signaturePath).toLowerCase();
+    const extension = path.extname(signaturePath).toLowerCase();
 
-  const mimeMap = {
-    ".png": "image/png",
-    ".jpg": "image/jpeg",
-    ".jpeg": "image/jpeg",
-    ".webp": "image/webp",
-  };
+    const mimeMap = {
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".webp": "image/webp",
+    };
 
-  const mimeType = mimeMap[extension];
+    const mimeType = mimeMap[extension];
 
-  if (!mimeType) {
-    throw new Error("Unsupported signature image format");
-  }
+    if (!mimeType) {
+        throw new Error("Unsupported signature image format");
+    }
 
-  const imageBuffer = fs.readFileSync(signaturePath);
+    const imageBuffer = fs.readFileSync(signaturePath);
 
-  return `data:${mimeType};base64,${imageBuffer.toString("base64")}`;
+    return `data:${mimeType};base64,${imageBuffer.toString("base64")}`;
 }
 
 /* ============================================================
@@ -181,9 +188,9 @@ function getSignatureDataUrl(signatureUrl) {
 ============================================================ */
 
 function buildInfoRow(label, value, options = {}) {
-  const { strong = false, valueClass = "" } = options;
+    const { strong = false, valueClass = "" } = options;
 
-  return `
+    return `
         <div class="info-row">
             <div class="info-label">
                 ${escapeHtml(label)}
@@ -199,7 +206,7 @@ function buildInfoRow(label, value, options = {}) {
 }
 
 function buildSectionHeader(title) {
-  return `
+    return `
         <div class="section-header">
             ${escapeHtml(title)}
         </div>
@@ -211,17 +218,17 @@ function buildSectionHeader(title) {
 ============================================================ */
 
 function buildCompanyDetails(quotation) {
-  const rows = [
-    buildInfoRow("Company Name", displayValue(quotation?.companyName)),
+    const rows = [
+        buildInfoRow("Company Name", displayValue(quotation?.companyName)),
 
-    buildInfoRow("Contact Person", displayValue(quotation?.contactPerson)),
+        buildInfoRow("Contact Person", displayValue(quotation?.contactPerson)),
 
-    buildInfoRow("Email", displayValue(quotation?.contactEmail)),
+        buildInfoRow("Email", displayValue(quotation?.contactEmail)),
 
-    buildInfoRow("Phone", displayValue(quotation?.contactPhone)),
-  ];
+        buildInfoRow("Phone", displayValue(quotation?.contactPhone)),
+    ];
 
-  return `
+    return `
         <section class="card">
             ${buildSectionHeader("Company Details")}
 
@@ -237,20 +244,20 @@ function buildCompanyDetails(quotation) {
 ============================================================ */
 
 function buildQuotationReference(quotation) {
-  const rows = [
-    buildInfoRow("Quotation No.", displayValue(quotation?.quotationNumber)),
+    const rows = [
+        buildInfoRow("Quotation No.", displayValue(quotation?.quotationNumber)),
 
-    buildInfoRow("Machine Count", displayValue(quotation?.machineCount)),
+        buildInfoRow("Machine Count", displayValue(quotation?.machineCount)),
 
-    buildInfoRow(
-      "Licensed Machine Allowance",
-      displayValue(quotation?.licensedMachineAllowance),
-    ),
+        buildInfoRow(
+            "Licensed Machine Allowance",
+            displayValue(quotation?.licensedMachineAllowance),
+        ),
 
-    buildInfoRow("Payment Terms", displayValue(quotation?.paymentTerms)),
-  ];
+        buildInfoRow("Payment Terms", displayValue(quotation?.paymentTerms)),
+    ];
 
-  return `
+    return `
         <section class="card">
             ${buildSectionHeader("Quotation Reference")}
 
@@ -266,17 +273,17 @@ function buildQuotationReference(quotation) {
 ============================================================ */
 
 function buildContractDetails(contract) {
-  const rows = [
-    buildInfoRow("Description", displayValue(contract?.description)),
+    const rows = [
+        buildInfoRow("Description", displayValue(contract?.description)),
 
-    buildInfoRow("Start Date", formatDate(contract?.startDate)),
+        buildInfoRow("Start Date", formatDate(contract?.startDate)),
 
-    buildInfoRow("End Date", formatDate(contract?.endDate)),
+        buildInfoRow("End Date", formatDate(contract?.endDate)),
 
-    buildInfoRow("PO Number", displayValue(contract?.poNumber)),
-  ];
+        buildInfoRow("PO Number", displayValue(contract?.poNumber)),
+    ];
 
-  return `
+    return `
         <section class="card full-width">
             ${buildSectionHeader("Contract Details")}
 
@@ -292,24 +299,24 @@ function buildContractDetails(contract) {
 ============================================================ */
 
 function buildBaseCharges(quotation) {
-  const baseCharges = [
-    {
-      name: "Implementation Fee",
-      amount: quotation?.implementationFee,
-    },
-    {
-      name: "Monthly Site Licence",
-      amount: quotation?.monthlySiteLicence,
-    },
-    {
-      name: "Additional Machine Charge",
-      amount: quotation?.additionalMachineCharge,
-    },
-  ];
+    const baseCharges = [
+        {
+            name: "Implementation Fee",
+            amount: quotation?.implementationFee,
+        },
+        {
+            name: "Monthly Site Licence",
+            amount: quotation?.monthlySiteLicence,
+        },
+        {
+            name: "Additional Machine Charge",
+            amount: quotation?.additionalMachineCharge,
+        },
+    ];
 
-  return baseCharges
-    .map(
-      (item, index) => `
+    return baseCharges
+        .map(
+            (item, index) => `
                 <tr>
                     <td class="center">
                         ${index + 1}
@@ -324,8 +331,8 @@ function buildBaseCharges(quotation) {
                     </td>
                 </tr>
             `,
-    )
-    .join("");
+        )
+        .join("");
 }
 
 /* ============================================================
@@ -333,17 +340,17 @@ function buildBaseCharges(quotation) {
 ============================================================ */
 
 function buildOptionalServices(quotation) {
-  const services = Array.isArray(quotation?.optionalServices)
-    ? quotation.optionalServices
-    : [];
+    const services = Array.isArray(quotation?.optionalServices)
+        ? quotation.optionalServices
+        : [];
 
-  if (services.length === 0) {
-    return "";
-  }
+    if (services.length === 0) {
+        return "";
+    }
 
-  const rows = services
-    .map(
-      (service, index) => `
+    const rows = services
+        .map(
+            (service, index) => `
                 <tr>
                     <td class="center">
                         ${index + 1}
@@ -358,10 +365,10 @@ function buildOptionalServices(quotation) {
                     </td>
                 </tr>
             `,
-    )
-    .join("");
+        )
+        .join("");
 
-  return `
+    return `
         <div class="subsection-title">
             Optional Services
         </div>
@@ -389,7 +396,7 @@ function buildOptionalServices(quotation) {
 ============================================================ */
 
 function buildCommercialDetails(quotation) {
-  return `
+    return `
         <section class="card full-width commercial-card">
             ${buildSectionHeader("Commercial Details")}
             <div class="commercial-body">
@@ -426,10 +433,10 @@ function buildCommercialDetails(quotation) {
 ============================================================ */
 
 function buildSignatureBlock(label, signatureUrl, signedBy, signedAt) {
-  const signatureDataUrl = getSignatureDataUrl(signatureUrl);
+    const signatureDataUrl = getSignatureDataUrl(signatureUrl);
 
-  const signatureHtml = signatureDataUrl
-    ? `
+    const signatureHtml = signatureDataUrl
+        ? `
             <div class="signature-box">
                 <img
                     src="${signatureDataUrl}"
@@ -438,13 +445,13 @@ function buildSignatureBlock(label, signatureUrl, signedBy, signedAt) {
                 />
             </div>
         `
-    : `
+        : `
             <div class="signature-box signature-empty">
                 No digital signature available
             </div>
         `;
 
-  return `
+    return `
         <div class="signature-column">
 
             <div class="signature-label">
@@ -456,8 +463,8 @@ function buildSignatureBlock(label, signatureUrl, signedBy, signedAt) {
             <div class="signature-meta">
 
                 ${buildInfoRow("Signed By", displayValue(signedBy), {
-                  strong: true,
-                })}
+        strong: true,
+    })}
 
                 ${buildInfoRow("Signed On", formatDateTime(signedAt))}
 
@@ -468,42 +475,41 @@ function buildSignatureBlock(label, signatureUrl, signedBy, signedAt) {
 }
 
 function buildDigitalSignature(contract) {
-  return `
+    return `
         <section class="card full-width signature-card">
             ${buildSectionHeader("Digital Signatures")}
 
             <div class="signature-body">
 
                 ${buildSignatureBlock(
-                  "Super Admin Signature",
-                  contract?.superAdminSignatureUrl,
-                  contract?.superAdminSignedBy,
-                  contract?.superAdminSignedAt,
-                )}
+        "Super Admin Signature",
+        contract?.superAdminSignatureUrl,
+        contract?.superAdminSignedBy,
+        contract?.superAdminSignedAt,
+    )}
 
                 <div class="signature-divider"></div>
 
                 ${buildSignatureBlock(
-                  "Company Admin Signature",
-                  contract?.companySignatureUrl,
-                  contract?.companySignedBy,
-                  contract?.companySignedAt,
-                )}
+        "Company Admin Signature",
+        contract?.companySignatureUrl,
+        contract?.companySignedBy,
+        contract?.companySignedAt,
+    )}
 
             </div>
 
-            ${
-              contract?.acceptanceDescription
-                ? `
+            ${contract?.acceptanceDescription
+            ? `
                 <div class="acceptance-description-row">
                     ${buildInfoRow(
-                      "Acceptance Description",
-                      displayValue(contract.acceptanceDescription),
-                    )}
+                "Acceptance Description",
+                displayValue(contract.acceptanceDescription),
+            )}
                 </div>
             `
-                : ""
-            }
+            : ""
+        }
 
         </section>
     `;
@@ -514,24 +520,24 @@ function buildDigitalSignature(contract) {
 ============================================================ */
 
 function buildContractSummary(contract) {
-  const status = normalizeStatus(contract?.status);
+    const status = normalizeStatus(contract?.status);
 
-  return `
+    return `
         <div class="summary-card">
 
             ${buildInfoRow(
-              "Contract No.",
-              displayValue(contract?.contractNumber),
-              { strong: true },
-            )}
+        "Contract No.",
+        displayValue(contract?.contractNumber),
+        { strong: true },
+    )}
 
             ${buildInfoRow("Contract Date", formatDate(contract?.sentAt))}
 
             ${buildInfoRow(
-              "Contract Period",
-              `${formatDate(contract?.startDate)}
+        "Contract Period",
+        `${formatDate(contract?.startDate)}
                  - ${formatDate(contract?.endDate)}`,
-            )}
+    )}
 
             <div class="info-row">
                 <div class="info-label">
@@ -558,34 +564,34 @@ function buildContractSummary(contract) {
 ============================================================ */
 
 function buildContractHtml(contract) {
-  if (!contract) {
-    throw new Error("Contract data is required to generate PDF");
-  }
+    if (!contract) {
+        throw new Error("Contract data is required to generate PDF");
+    }
 
-  const status = normalizeStatus(contract.status);
+    const status = normalizeStatus(contract.status);
 
-  if (status !== "ACCEPTED") {
-    throw new Error(
-      `Contract PDF can only be generated for an ACCEPTED contract. Current status: ${status || "UNKNOWN"}`,
-    );
-  }
+    if (status !== "ACCEPTED") {
+        throw new Error(
+            `Contract PDF can only be generated for an ACCEPTED contract. Current status: ${status || "UNKNOWN"}`,
+        );
+    }
 
-  if (!contract.superAdminSignatureUrl) {
-    throw new Error(
-      "Cannot generate contract PDF without Super Admin digital signature",
-    );
-  }
+    if (!contract.superAdminSignatureUrl) {
+        throw new Error(
+            "Cannot generate contract PDF without Super Admin digital signature",
+        );
+    }
 
-  if (!contract.companySignatureUrl) {
-    throw new Error(
-      "Cannot generate contract PDF without Company Admin digital signature",
-    );
-  }
+    if (!contract.companySignatureUrl) {
+        throw new Error(
+            "Cannot generate contract PDF without Company Admin digital signature",
+        );
+    }
 
-  const quotation = contract.quotation || {};
-  const logoDataUrl = getLogoDataUrl();
+    const quotation = contract.quotation || {};
+    const logoDataUrl = getLogoDataUrl();
 
-  return `
+    return `
 <!DOCTYPE html>
 
 <html lang="en">
@@ -1111,65 +1117,65 @@ function buildContractHtml(contract) {
 ============================================================ */
 
 class ContractPdfService {
-  /**
-   * Generate PDF as a Buffer.
-   *
-   * @param {object} contract
-   * @returns {Promise<Buffer>}
-   */
-  async generatePdfBuffer(contract) {
-    if (!contract) {
-      throw new Error("Contract data is required");
+    /**
+     * Generate PDF as a Buffer.
+     *
+     * @param {object} contract
+     * @returns {Promise<Buffer>}
+     */
+    async generatePdfBuffer(contract) {
+        if (!contract) {
+            throw new Error("Contract data is required");
+        }
+
+        const html = buildContractHtml(contract);
+
+        const browser = await puppeteer.launch({
+            headless: "new",
+
+            args: [
+                "--no-sandbox",
+                "--disable-setuid-sandbox",
+                "--disable-dev-shm-usage",
+                "--font-render-hinting=none",
+            ],
+        });
+
+        try {
+            const page = await browser.newPage();
+
+            await page.setViewport({
+                width: 1240,
+                height: 1754,
+                deviceScaleFactor: 1,
+            });
+
+            await page.setContent(html, {
+                waitUntil: "networkidle0",
+            });
+
+            const pdfBuffer = await page.pdf({
+                format: "A4",
+
+                printBackground: true,
+
+                preferCSSPageSize: true,
+
+                displayHeaderFooter: false,
+
+                margin: {
+                    top: "0",
+                    right: "0",
+                    bottom: "0",
+                    left: "0",
+                },
+            });
+
+            return pdfBuffer;
+        } finally {
+            await browser.close();
+        }
     }
-
-    const html = buildContractHtml(contract);
-
-    const browser = await puppeteer.launch({
-      headless: "new",
-
-      args: [
-        "--no-sandbox",
-        "--disable-setuid-sandbox",
-        "--disable-dev-shm-usage",
-        "--font-render-hinting=none",
-      ],
-    });
-
-    try {
-      const page = await browser.newPage();
-
-      await page.setViewport({
-        width: 1240,
-        height: 1754,
-        deviceScaleFactor: 1,
-      });
-
-      await page.setContent(html, {
-        waitUntil: "networkidle0",
-      });
-
-      const pdfBuffer = await page.pdf({
-        format: "A4",
-
-        printBackground: true,
-
-        preferCSSPageSize: true,
-
-        displayHeaderFooter: false,
-
-        margin: {
-          top: "0",
-          right: "0",
-          bottom: "0",
-          left: "0",
-        },
-      });
-
-      return pdfBuffer;
-    } finally {
-      await browser.close();
-    }
-  }
 }
 
 module.exports = new ContractPdfService();
