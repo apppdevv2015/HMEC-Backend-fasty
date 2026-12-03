@@ -1,3 +1,4 @@
+
 const fs = require("fs");
 const path = require("path");
 const puppeteer = require("puppeteer");
@@ -39,9 +40,11 @@ function getLogoDataUrl() {
     }
 
     const ext = path.extname(LOGO_PATH).toLowerCase();
+
     const mimeMap = {
         ".png": "image/png",
     };
+
     const mimeType = mimeMap[ext];
 
     if (!mimeType) {
@@ -50,7 +53,9 @@ function getLogoDataUrl() {
     }
 
     const buffer = fs.readFileSync(LOGO_PATH);
+
     cachedLogoDataUrl = `data:${mimeType};base64,${buffer.toString("base64")}`;
+
     return cachedLogoDataUrl;
 }
 
@@ -124,7 +129,11 @@ function escapeHtml(value) {
 }
 
 function displayValue(value) {
-    if (value === null || value === undefined || String(value).trim() === "") {
+    if (
+        value === null ||
+        value === undefined ||
+        String(value).trim() === ""
+    ) {
         return "-";
     }
 
@@ -141,26 +150,84 @@ function normalizeStatus(value) {
    SIGNATURE
 ============================================================ */
 
-function getSignatureDataUrl(signatureUrl) {
+// Detect image MIME type from binary image data.
+function detectSignatureMimeType(buffer) {
+    if (!buffer || buffer.length < 12) {
+        throw new Error("Invalid or empty signature image data");
+    }
+
+    // PNG
+    if (
+        buffer[0] === 0x89 &&
+        buffer[1] === 0x50 &&
+        buffer[2] === 0x4E &&
+        buffer[3] === 0x47
+    ) {
+        return "image/png";
+    }
+
+    // JPEG
+    if (
+        buffer[0] === 0xFF &&
+        buffer[1] === 0xD8 &&
+        buffer[2] === 0xFF
+    ) {
+        return "image/jpeg";
+    }
+
+    // WEBP
+    if (
+        buffer.toString("ascii", 0, 4) === "RIFF" &&
+        buffer.toString("ascii", 8, 12) === "WEBP"
+    ) {
+        return "image/webp";
+    }
+
+    throw new Error("Unsupported signature image format");
+}
+
+// Convert PostgreSQL BYTEA or legacy filesystem image to a data URL.
+function getSignatureDataUrl(signatureData, signatureUrl) {
+    // New storage: PostgreSQL BYTEA
+    if (signatureData) {
+        const imageBuffer = Buffer.from(signatureData);
+
+        const mimeType = detectSignatureMimeType(imageBuffer);
+
+        console.log("[SIGNATURE_PDF_DIAGNOSTIC]", {
+            storage: "postgresql-bytea",
+            imageSize: imageBuffer.length,
+            mimeType,
+        });
+
+        return `data:${mimeType};base64,${imageBuffer.toString("base64")}`;
+    }
+
+    // Legacy storage: filesystem URL
     if (!signatureUrl) {
         return null;
     }
 
     const cleanUrl = String(signatureUrl).split("?")[0];
 
-    const relativePath = cleanUrl.replace(/^\/+/, "").replace(/\//g, path.sep);
+    const relativePath = cleanUrl
+        .replace(/^\/+/, "")
+        .replace(/\//g, path.sep);
 
     const signaturePath = path.resolve(process.cwd(), relativePath);
-    console.log('[SIGNATURE_PDF_DIAGNOSTIC]', {
+
+    console.log("[SIGNATURE_PDF_DIAGNOSTIC]", {
+        storage: "legacy-filesystem",
         cwd: process.cwd(),
         signatureUrl,
-        relativePath,
         signaturePath,
-        fileExists: fs.existsSync(signaturePath)
+        fileExists: fs.existsSync(signaturePath),
     });
 
     if (!fs.existsSync(signaturePath)) {
-        throw new Error(`Contract signature file not found: ${signatureUrl}`);
+        throw new Error(
+            `Contract signature file not found: ${signatureUrl}`,
+        );
     }
 
     const extension = path.extname(signaturePath).toLowerCase();
@@ -399,10 +466,13 @@ function buildCommercialDetails(quotation) {
     return `
         <section class="card full-width commercial-card">
             ${buildSectionHeader("Commercial Details")}
+
             <div class="commercial-body">
+
                 <div class="subsection-title">
                     Base Charges
                 </div>
+
                 <table class="data-table">
                     <thead>
                         <tr>
@@ -432,8 +502,17 @@ function buildCommercialDetails(quotation) {
    ACCEPTANCE / SIGNATURE
 ============================================================ */
 
-function buildSignatureBlock(label, signatureUrl, signedBy, signedAt) {
-    const signatureDataUrl = getSignatureDataUrl(signatureUrl);
+function buildSignatureBlock(
+    label,
+    signatureData,
+    signatureUrl,
+    signedBy,
+    signedAt,
+) {
+    const signatureDataUrl = getSignatureDataUrl(
+        signatureData,
+        signatureUrl,
+    );
 
     const signatureHtml = signatureDataUrl
         ? `
@@ -483,6 +562,7 @@ function buildDigitalSignature(contract) {
 
                 ${buildSignatureBlock(
         "Super Admin Signature",
+        contract?.superAdminSignatureData,
         contract?.superAdminSignatureUrl,
         contract?.superAdminSignedBy,
         contract?.superAdminSignedAt,
@@ -492,6 +572,7 @@ function buildDigitalSignature(contract) {
 
                 ${buildSignatureBlock(
         "Company Admin Signature",
+        contract?.companySignatureData,
         contract?.companySignatureUrl,
         contract?.companySignedBy,
         contract?.companySignedAt,
@@ -501,13 +582,13 @@ function buildDigitalSignature(contract) {
 
             ${contract?.acceptanceDescription
             ? `
-                <div class="acceptance-description-row">
-                    ${buildInfoRow(
+                    <div class="acceptance-description-row">
+                        ${buildInfoRow(
                 "Acceptance Description",
                 displayValue(contract.acceptanceDescription),
             )}
-                </div>
-            `
+                    </div>
+                `
             : ""
         }
 
@@ -576,13 +657,19 @@ function buildContractHtml(contract) {
         );
     }
 
-    if (!contract.superAdminSignatureUrl) {
+    if (
+        !contract.superAdminSignatureData &&
+        !contract.superAdminSignatureUrl
+    ) {
         throw new Error(
             "Cannot generate contract PDF without Super Admin digital signature",
         );
     }
 
-    if (!contract.companySignatureUrl) {
+    if (
+        !contract.companySignatureData &&
+        !contract.companySignatureUrl
+    ) {
         throw new Error(
             "Cannot generate contract PDF without Company Admin digital signature",
         );
@@ -646,9 +733,7 @@ function buildContractHtml(contract) {
         margin: 0 auto;
     }
 
-    /* ========================================================
-       HEADER / BANNER
-    ======================================================== */
+    /* HEADER / BANNER */
 
     .header {
         padding-bottom: 8px;
@@ -722,9 +807,7 @@ function buildContractHtml(contract) {
         font-size: 11.5px;
     }
 
-    /* ========================================================
-       INTRO
-    ======================================================== */
+    /* INTRO */
 
     .intro {
         margin: 9px 0 10px;
@@ -732,9 +815,7 @@ function buildContractHtml(contract) {
         font-size: 10px;
     }
 
-    /* ========================================================
-       GRID
-    ======================================================== */
+    /* GRID */
 
     .two-column {
         display: grid;
@@ -769,9 +850,7 @@ function buildContractHtml(contract) {
         padding: 8px 12px;
     }
 
-    /* ========================================================
-       INFO ROW
-    ======================================================== */
+    /* INFO ROW */
 
     .info-row {
         display: grid;
@@ -801,9 +880,7 @@ function buildContractHtml(contract) {
         font-weight: 700;
     }
 
-    /* ========================================================
-       STATUS
-    ======================================================== */
+    /* STATUS */
 
     .status-badge {
         display: inline-block;
@@ -817,18 +894,14 @@ function buildContractHtml(contract) {
         letter-spacing: 0.2px;
     }
 
-    /* ========================================================
-       CONTRACT DETAILS
-    ======================================================== */
+    /* CONTRACT DETAILS */
 
     .contract-details {
         padding-top: 7px;
         padding-bottom: 7px;
     }
 
-    /* ========================================================
-       COMMERCIAL
-    ======================================================== */
+    /* COMMERCIAL */
 
     .commercial-card {
         break-inside: auto;
@@ -849,9 +922,7 @@ function buildContractHtml(contract) {
         margin-top: 8px;
     }
 
-    /* ========================================================
-       TABLE
-    ======================================================== */
+    /* TABLE */
 
     .data-table {
         width: 100%;
@@ -903,15 +974,13 @@ function buildContractHtml(contract) {
         font-variant-numeric: tabular-nums;
     }
 
-    /* ========================================================
-       SIGNATURE
-    ======================================================== */
+    /* SIGNATURE */
 
     .signature-card {
         background: #FFFFFF;
     }
 
-        .signature-body {
+    .signature-body {
         display: grid;
         grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
         gap: 14px;
@@ -977,9 +1046,7 @@ function buildContractHtml(contract) {
         font-size: 9px;
     }
 
-    /* ========================================================
-       FOOTER
-    ======================================================== */
+    /* FOOTER */
 
     .footer {
         display: flex;
@@ -1001,7 +1068,6 @@ function buildContractHtml(contract) {
     .footer-right {
         text-align: right;
     }
-
 
     .card,
     .summary-card,
@@ -1046,13 +1112,15 @@ function buildContractHtml(contract) {
 
 <div class="page">
 
-
     <header class="header">
 
         <div class="header-top">
             <div class="logo-title-wrap">
+
                 ${logoDataUrl ? `<img src="${logoDataUrl}" alt="Logo" class="header-logo" />` : ""}
+
                 <div class="header-divider"></div>
+
                 <div>
                     <h1 class="product-title">
                         ${escapeHtml(PRODUCT_NAME)}
@@ -1062,6 +1130,7 @@ function buildContractHtml(contract) {
                         Contract Agreement
                     </div>
                 </div>
+
             </div>
         </div>
 
@@ -1070,6 +1139,7 @@ function buildContractHtml(contract) {
         </div>
 
     </header>
+
     <div class="intro">
         Contract generated from the accepted quotation
         and digitally signed contract record.

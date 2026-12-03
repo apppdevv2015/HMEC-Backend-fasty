@@ -41,8 +41,8 @@ class QuotationValidator {
             throw new Error('Please provide a valid contactEmail');
         }
 
-       
-       const tier = data.tier && VALID_TIERS.includes(data.tier) ? data.tier : 'Once-Off Implementation Fee';
+
+        const tier = data.tier && VALID_TIERS.includes(data.tier) ? data.tier : 'Once-Off Implementation Fee';
 
         let machineCount = 1;
         if (data.machineCount !== undefined && data.machineCount !== null) {
@@ -133,7 +133,7 @@ class QuotationValidator {
             validUntil = d;
         }
 
-               return {
+        return {
             quotationRequestId,
             companyId: data.companyId.trim(),
             companyName: data.companyName.trim(),
@@ -164,7 +164,7 @@ class QuotationValidator {
         };
     }
 
-        validateCreateContract(data = {}) {
+    validateCreateContract(data = {}) {
         if (!data.quotationId || typeof data.quotationId !== 'string' || !data.quotationId.trim()) {
             throw new Error('quotationId is required');
         }
@@ -187,7 +187,7 @@ class QuotationValidator {
         }
 
         // Super Admin signature — mandatory at contract creation
-        if (!data.superAdminSignatureUrl) {
+        if (!data.superAdminSignatureData && !data.superAdminSignatureUrl) {
             throw new Error('Super Admin signature is required to create a contract');
         }
         if (!data.superAdminSignedBy || typeof data.superAdminSignedBy !== 'string' || !data.superAdminSignedBy.trim()) {
@@ -201,6 +201,7 @@ class QuotationValidator {
             poNumber: data.poNumber ? String(data.poNumber).trim() : null,
             description: data.description ? String(data.description).trim() : null,
             superAdminSignatureUrl: data.superAdminSignatureUrl,
+            superAdminSignatureData: data.superAdminSignatureData || null,
             superAdminSignedBy: data.superAdminSignedBy.trim(),
         };
     }
@@ -228,7 +229,7 @@ class QuotationValidator {
         return validated;
     }
 
-        validateAcceptContract(data = {}) {
+    validateAcceptContract(data = {}) {
         if (!data.signedBy || typeof data.signedBy !== 'string' || !data.signedBy.trim()) {
             throw new Error('signedBy is required');
         }
@@ -237,10 +238,11 @@ class QuotationValidator {
             acceptanceDescription: data.acceptanceDescription
                 ? String(data.acceptanceDescription).trim()
                 : null,
+            companySignatureData: data.companySignatureData || null,
         };
     }
 
-       validateRejectContract(data = {}) {
+    validateRejectContract(data = {}) {
         if (!data.rejectionReason || typeof data.rejectionReason !== 'string' || !data.rejectionReason.trim()) {
             throw new Error('rejectionReason is required');
         }
@@ -347,7 +349,7 @@ class QuotationValidator {
         };
     }
 
-    
+
     validateSubmitPaymentProof(data = {}) {
         if (!data.paymentMethod || typeof data.paymentMethod !== 'string' || !data.paymentMethod.trim()) {
             throw new Error('paymentMethod is required');
@@ -376,10 +378,10 @@ class QuotationValidator {
             amountPaid,
             transactionReference: data.transactionReference.trim(),
         };
-        
+
     }
 
-     validateVerifyPaymentProof(data = {}) {
+    validateVerifyPaymentProof(data = {}) {
         return {
             notes: data.notes ? String(data.notes).trim() : null,
         };
