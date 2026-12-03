@@ -1,3 +1,4 @@
+
 const crypto = require("crypto");
 const prisma = require("../../../config/database");
 
@@ -17,19 +18,36 @@ const quotationRequestValidator = require("../validators/quotationRequest.valida
 const isSuperAdmin = (user) => {
   if (!user) return false;
   if (user.isSuperAdmin === true) return true;
+
   const role = String(user.role || user.roleName || user.role_name || "")
     .toLowerCase()
     .replace(/[\s_-]+/g, "");
+
   return role === "superadmin";
+};
+
+// Remove binary signature data from normal API responses.
+const withoutSignatureData = (contract) => {
+  if (!contract) return contract;
+
+  const {
+    superAdminSignatureData,
+    companySignatureData,
+    ...safeContract
+  } = contract;
+
+  return safeContract;
 };
 
 const generateAlphanumericCode = (length = 4) => {
   const chars = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
   const bytes = crypto.randomBytes(length);
   let result = "";
+
   for (let i = 0; i < length; i++) {
     result += chars[bytes[i] % chars.length];
   }
+
   return result;
 };
 
@@ -38,6 +56,7 @@ const getFormattedDate = () => {
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, "0");
   const day = String(now.getDate()).padStart(2, "0");
+
   return `${year}${month}${day}`;
 };
 
@@ -45,6 +64,7 @@ class QuotationService {
   async generateRequestId() {
     const dateStr = getFormattedDate();
     const suffix = generateAlphanumericCode(4);
+
     return `REQ-${dateStr}-${suffix}`;
   }
 
@@ -54,11 +74,13 @@ class QuotationService {
     let companyId = user?.companyId || data.companyId || null;
     let companyName = validated.companyName || user?.companyName || null;
     let email = validated.email || user?.email || null;
+
     let contactPerson =
       validated.contactPerson ||
       (user?.firstName
         ? `${user.firstName} ${user.lastName || ""}`.trim()
         : null);
+
     let phone = validated.phone || user?.mobileNumber || null;
 
     if (companyId && !companyName) {
@@ -66,18 +88,25 @@ class QuotationService {
         const company = await prisma.company.findUnique({
           where: { id: companyId },
         });
+
         if (company) {
           companyName = company.name;
         }
       } catch (e) {}
     }
+
     if (user?.id && (!contactPerson || !phone || !email)) {
       try {
-        const dbUser = await prisma.user.findUnique({ where: { id: user.id } });
+        const dbUser = await prisma.user.findUnique({
+          where: { id: user.id },
+        });
+
         if (dbUser) {
-          if (!contactPerson)
+          if (!contactPerson) {
             contactPerson =
               `${dbUser.firstName} ${dbUser.lastName || ""}`.trim();
+          }
+
           if (!phone) phone = dbUser.mobileNumber;
           if (!email) email = dbUser.email;
         }
@@ -105,6 +134,7 @@ class QuotationService {
         const err = new Error(
           "Your company has already requested or claimed a Free Demo Trial. Only one Demo trial is allowed per company.",
         );
+
         err.statusCode = 400;
         throw err;
       }
@@ -149,15 +179,21 @@ class QuotationService {
 
   async getQuotationRequests(user, query = {}) {
     const filter = { ...query };
+
     if (user?.companyId && !isSuperAdmin(user)) {
       filter.companyId = user.companyId;
     }
+
     return quotationRequestRepository.findAll(filter);
   }
 
   async getQuotationRequestById(id, user) {
     const req = await quotationRequestRepository.findById(id);
-    if (!req) throw new Error("Quotation request not found");
+
+    if (!req) {
+      throw new Error("Quotation request not found");
+    }
+
     if (
       user?.companyId &&
       !isSuperAdmin(user) &&
@@ -165,6 +201,7 @@ class QuotationService {
     ) {
       throw new Error("Unauthorized to view this quotation request");
     }
+
     return req;
   }
 
@@ -191,26 +228,34 @@ class QuotationService {
 
   async deleteQuotationRequest(id, user) {
     const req = await this.getQuotationRequestById(id, user);
+
     return quotationRequestRepository.delete(req.id);
   }
 
   async generateQuotationNumber() {
     const dateStr = getFormattedDate();
     const suffix = generateAlphanumericCode(4);
+
     return `QT-${dateStr}-${suffix}`;
   }
 
   async getQuotations(user, query = {}) {
     const filter = { ...query };
+
     if (user?.companyId && !isSuperAdmin(user)) {
       filter.companyId = user.companyId;
     }
+
     return quotationRepository.findAll(filter);
   }
 
   async getQuotationById(id, user) {
     const quote = await quotationRepository.findById(id);
-    if (!quote) throw new Error("Quotation not found");
+
+    if (!quote) {
+      throw new Error("Quotation not found");
+    }
+
     if (
       user?.companyId &&
       !isSuperAdmin(user) &&
@@ -218,6 +263,7 @@ class QuotationService {
     ) {
       throw new Error("Unauthorized to view this quotation");
     }
+
     return quote;
   }
 
@@ -229,6 +275,7 @@ class QuotationService {
     const baseAmount = Number(data.baseAmount) || 0;
     const optionalServicesAmount = Number(data.optionalServicesAmount) || 0;
     const discountAmount = Number(data.discountAmount) || 0;
+
     const totalAmount =
       Number(data.totalAmount) ||
       Math.max(0, baseAmount + optionalServicesAmount - discountAmount);
@@ -264,15 +311,18 @@ class QuotationService {
       data.quotationNumber || (await this.generateQuotationNumber());
 
     let linkedRequest = null;
+
     if (validated.quotationRequestId) {
       linkedRequest = await quotationRequestRepository.findById(
         validated.quotationRequestId,
       );
+
       if (!linkedRequest) {
         throw new Error(
           `Quotation request ${validated.quotationRequestId} was not found`,
         );
       }
+
       if (
         user?.companyId &&
         !isSuperAdmin(user) &&
@@ -305,8 +355,10 @@ class QuotationService {
         } catch (e) {}
       }
     }
+
     try {
       const targetCompanyId = quotation.companyId;
+
       if (targetCompanyId) {
         await notifyUser(prisma, redisModule, {
           companyId: targetCompanyId,
@@ -331,32 +383,42 @@ class QuotationService {
 
   async createAddonQuotation(data, user) {
     const quotationNumber = await this.generateQuotationNumber();
+
     const companyId =
       data.companyId ||
       user?.companyId ||
       "HME-COMP-" + generateAlphanumericCode(4);
+
     const companyName =
       data.companyName || user?.companyName || "Valued Client";
 
     const machineCount =
       Number(data.machineCount) || Number(data.extraMachines) || 1;
+
     const ratePerMachine = Number(data.ratePerMachine) || 1500;
+
     const durationMonths =
       Number(data.contractDuration || data.durationMonths) || 12;
+
     const baseAmount =
       Number(data.baseAmount) || machineCount * ratePerMachine * durationMonths;
+
     const optionalServicesAmount = Number(data.optionalServicesAmount) || 0;
     const discountAmount = Number(data.discountAmount) || 0;
     const taxRate = Number(data.taxRate) || 0.15;
+
     const subtotal = Math.max(
       0,
       baseAmount + optionalServicesAmount - discountAmount,
     );
+
     const taxAmount =
       Number(data.taxAmount) || Math.round(subtotal * taxRate * 100) / 100;
+
     const totalAmount = Number(data.totalAmount) || subtotal + taxAmount;
 
     const paymentMethod = data.paymentMethod || "EFT";
+
     const eftReferenceNumber =
       data.eftReferenceNumber || `EFT-${quotationNumber}`;
 
@@ -417,6 +479,7 @@ class QuotationService {
       quote.scopeOfWork && typeof quote.scopeOfWork === "object"
         ? quote.scopeOfWork
         : {};
+
     const updatedScope = {
       ...currentScope,
       paymentMethod: "EFT",
@@ -448,6 +511,7 @@ class QuotationService {
       quote.scopeOfWork && typeof quote.scopeOfWork === "object"
         ? quote.scopeOfWork
         : {};
+
     const isApproved = action === "APPROVE";
 
     const updatedScope = {
@@ -550,20 +614,31 @@ class QuotationService {
   async generateContractNumber() {
     const dateStr = getFormattedDate();
     const suffix = generateAlphanumericCode(4);
+
     return `CNT-${dateStr}-${suffix}`;
   }
 
   async getContracts(user, query = {}) {
     const filter = { ...query };
+
     if (user?.companyId && !isSuperAdmin(user)) {
       filter.companyId = user.companyId;
     }
-    return quotationRepository.findAllContracts(filter);
+
+    const contracts = await quotationRepository.findAllContracts(filter);
+
+    return contracts.map(withoutSignatureData);
   }
 
-  async getContractById(id, user) {
+  // Fetch the complete contract, including BYTEA signatures.
+  // Used internally for PDF generation and signature validation.
+  async getContractForPdf(id, user) {
     const contract = await quotationRepository.findContractById(id);
-    if (!contract) throw new Error("Contract not found");
+
+    if (!contract) {
+      throw new Error("Contract not found");
+    }
+
     if (
       user?.companyId &&
       !isSuperAdmin(user) &&
@@ -571,16 +646,26 @@ class QuotationService {
     ) {
       throw new Error("Unauthorized to view this contract");
     }
+
     return contract;
+  }
+
+  // Normal API response does not expose binary signature data.
+  async getContractById(id, user) {
+    const contract = await this.getContractForPdf(id, user);
+
+    return withoutSignatureData(contract);
   }
 
   async createContract(data, user) {
     const validated = quotationValidator.validateCreateContract(data);
 
     const quote = await quotationRepository.findById(validated.quotationId);
+
     if (!quote) {
       throw new Error("Quotation not found");
     }
+
     if (quote.status !== "ACCEPTED") {
       throw new Error(
         `Contract can only be created for an ACCEPTED quotation. Current status: ${quote.status}`,
@@ -589,6 +674,7 @@ class QuotationService {
 
     const existingContract =
       await quotationRepository.findContractByQuotationId(quote.id);
+
     if (existingContract) {
       throw new Error("A contract already exists for this quotation");
     }
@@ -630,21 +716,30 @@ class QuotationService {
       );
     }
 
-    return contract;
+    return withoutSignatureData(contract);
   }
 
   async updateContract(id, data, user) {
-    await this.getContractById(id, user);
+    await this.getContractForPdf(id, user);
+
     const validated = quotationValidator.validateUpdateContract(data);
-    return quotationRepository.updateContract(id, validated);
+
+    const updated = await quotationRepository.updateContract(id, validated);
+
+    return withoutSignatureData(updated);
   }
 
   async deleteContract(id, user) {
-    await this.getContractById(id, user);
-    return quotationRepository.deleteContract(id);
+    await this.getContractForPdf(id, user);
+
+    const deleted = await quotationRepository.deleteContract(id);
+
+    return withoutSignatureData(deleted);
   }
+
   async acceptContract(id, data, user) {
-    const contract = await this.getContractById(id, user);
+    // Full contract is required here to validate the Super Admin BYTEA signature.
+    const contract = await this.getContractForPdf(id, user);
 
     if (contract.status !== "SENT") {
       throw new Error(
@@ -652,13 +747,17 @@ class QuotationService {
       );
     }
 
-    if (!contract.superAdminSignatureUrl) {
+    // Support new BYTEA storage and existing legacy signature URLs.
+    if (
+      !contract.superAdminSignatureData &&
+      !contract.superAdminSignatureUrl
+    ) {
       throw new Error(
         "Contract cannot be accepted: Super Admin signature is missing",
       );
     }
 
-    if (!data.signatureUrl) {
+    if (!data.companySignatureData && !data.signatureUrl) {
       throw new Error("Digital signature is required to accept a contract");
     }
 
@@ -666,7 +765,13 @@ class QuotationService {
 
     const updated = await quotationRepository.updateContract(contract.id, {
       status: "ACCEPTED",
-      companySignatureUrl: data.signatureUrl,
+
+      // Store the company signature in PostgreSQL BYTEA.
+      companySignatureData: validated.companySignatureData || null,
+
+      // Keep the URL field for existing legacy signatures.
+      companySignatureUrl: data.signatureUrl || null,
+
       companySignedBy: validated.signedBy,
       companySignedByUserId: user?.id || null,
       companySignedAt: new Date(),
@@ -693,12 +798,11 @@ class QuotationService {
       );
     }
 
-    return updated;
+    return withoutSignatureData(updated);
   }
 
-  // NAYA
   async rejectContract(id, data, user) {
-    const contract = await this.getContractById(id, user);
+    const contract = await this.getContractForPdf(id, user);
 
     if (contract.status !== "SENT") {
       throw new Error(
@@ -736,7 +840,7 @@ class QuotationService {
       );
     }
 
-    return updated;
+    return withoutSignatureData(updated);
   }
 
   // ===== INVOICE FUNCTIONS =====
@@ -744,6 +848,7 @@ class QuotationService {
   async generateInvoiceNumber() {
     const dateStr = getFormattedDate();
     const suffix = generateAlphanumericCode(4);
+
     return `INV-${dateStr}-${suffix}`;
   }
 
@@ -753,6 +858,7 @@ class QuotationService {
     const contract = await quotationRepository.findContractForInvoice(
       validated.contractId,
     );
+
     if (!contract) {
       throw new Error("Contract not found");
     }
@@ -764,6 +870,7 @@ class QuotationService {
     const quotation = contract.quotation || null;
 
     const billingProfile = await quotationRepository.getActiveBillingProfile();
+
     if (!billingProfile) {
       throw new Error(
         "No billing profile configured. Please set up your bank/business details first.",
@@ -771,21 +878,26 @@ class QuotationService {
     }
 
     let lineItems = validated.lineItems;
+
     if (lineItems.length === 0) {
       const implementationFee = Number(quotation?.implementationFee || 0);
       const monthlySiteLicence = Number(quotation?.monthlySiteLicence || 0);
+
       const additionalMachineCharge = Number(
         quotation?.additionalMachineCharge || 0,
       );
+
       const optionalServices = Array.isArray(quotation?.optionalServices)
         ? quotation.optionalServices
         : [];
 
       const startDate = new Date(contract.startDate);
       const endDate = new Date(contract.endDate);
+
       const monthsRaw =
         (endDate.getFullYear() - startDate.getFullYear()) * 12 +
         (endDate.getMonth() - startDate.getMonth());
+
       const months =
         Number.isFinite(monthsRaw) && monthsRaw > 0 ? monthsRaw : 1;
 
@@ -813,6 +925,7 @@ class QuotationService {
 
       for (const service of optionalServices) {
         const price = Number(service?.price || 0);
+
         if (price > 0) {
           lineItems.push({
             description: service?.name
@@ -841,9 +954,10 @@ class QuotationService {
       (sum, item) => sum + Number(item.amount || 0),
       0,
     );
-    const totalAmount = subtotal;
 
+    const totalAmount = subtotal;
     const invoiceDate = new Date();
+
     const dueDate =
       validated.dueDate ||
       new Date(invoiceDate.getTime() + 30 * 24 * 60 * 60 * 1000);
@@ -919,15 +1033,21 @@ class QuotationService {
 
   async getInvoices(user, query = {}) {
     const filter = { ...query };
+
     if (user?.companyId && !isSuperAdmin(user)) {
       filter.companyId = user.companyId;
     }
+
     return quotationRepository.findAllInvoices(filter);
   }
 
   async getInvoiceById(id, user) {
     const invoice = await quotationRepository.findInvoiceById(id);
-    if (!invoice) throw new Error("Invoice not found");
+
+    if (!invoice) {
+      throw new Error("Invoice not found");
+    }
+
     if (
       user?.companyId &&
       !isSuperAdmin(user) &&
@@ -935,6 +1055,7 @@ class QuotationService {
     ) {
       throw new Error("Unauthorized to view this invoice");
     }
+
     return invoice;
   }
 
@@ -991,6 +1112,7 @@ class QuotationService {
     }
 
     const proof = await quotationRepository.findPaymentProofById(id);
+
     if (!proof) {
       throw new Error("Payment proof not found");
     }
@@ -1035,6 +1157,7 @@ class QuotationService {
         err.message,
       );
     }
+
     return updatedProof;
   }
 
@@ -1042,16 +1165,19 @@ class QuotationService {
     if (!isSuperAdmin(user)) {
       throw new Error("Unauthorized to view payment proofs");
     }
+
     const filter = { ...query };
+
     return quotationRepository.findAllPaymentProofs(filter);
   }
 
-  //BILLING PROFILE FUNCTIONS
+  // BILLING PROFILE FUNCTIONS
 
   async getBillingProfile(user) {
     if (!isSuperAdmin(user)) {
       throw new Error("Unauthorized to view billing profile");
     }
+
     return quotationRepository.getActiveBillingProfile();
   }
 
@@ -1061,11 +1187,13 @@ class QuotationService {
     }
 
     const validated = quotationValidator.validateBillingProfile(data);
+
     const existing = await quotationRepository.getActiveBillingProfile();
 
     if (existing) {
       return quotationRepository.updateBillingProfile(existing.id, validated);
     }
+
     return quotationRepository.createBillingProfile(validated);
   }
 }

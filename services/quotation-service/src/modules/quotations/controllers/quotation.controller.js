@@ -1,3 +1,4 @@
+
 const quotationService = require("../services/quotation.service");
 const responseHandler = require("../../../utils/responseHandler");
 const { saveSignatureFile } = require("../../../utils/signatureStorage");
@@ -363,6 +364,7 @@ class QuotationController {
     }
   }
 
+  // Create contract with Super Admin signature stored in PostgreSQL BYTEA
   async createContract(req, res) {
     try {
       const filePart = await req.file();
@@ -380,11 +382,6 @@ class QuotationController {
       const getField = (key) => fields[key]?.value;
 
       const buffer = await filePart.toBuffer();
-      const superAdminSignatureUrl = saveSignatureFile(
-        buffer,
-        filePart.filename,
-        filePart.mimetype,
-      );
 
       const contractData = {
         quotationId: getField("quotationId"),
@@ -393,7 +390,8 @@ class QuotationController {
         poNumber: getField("poNumber"),
         description: getField("description"),
         superAdminSignedBy: getField("superAdminSignedBy"),
-        superAdminSignatureUrl,
+        superAdminSignatureData: buffer,
+        superAdminSignatureUrl: null,
       };
 
       const contract = await quotationService.createContract(
@@ -461,6 +459,7 @@ class QuotationController {
     }
   }
 
+  // Accept contract with Company Admin signature stored in PostgreSQL BYTEA
   async acceptContract(req, res) {
     try {
       const filePart = await req.file();
@@ -479,15 +478,15 @@ class QuotationController {
       const acceptanceDescription = fields.acceptanceDescription?.value;
 
       const buffer = await filePart.toBuffer();
-      const signatureUrl = saveSignatureFile(
-        buffer,
-        filePart.filename,
-        filePart.mimetype,
-      );
 
       const contract = await quotationService.acceptContract(
         req.params.id,
-        { signedBy, acceptanceDescription, signatureUrl },
+        {
+          signedBy,
+          acceptanceDescription,
+          companySignatureData: buffer,
+          signatureUrl: null,
+        },
         req.user,
       );
 
@@ -534,7 +533,7 @@ class QuotationController {
 
   async getContractPdf(req, res) {
     try {
-      const contract = await quotationService.getContractById(
+      const contract = await quotationService.getContractForPdf(
         req.params.id,
         req.user,
       );
@@ -651,7 +650,7 @@ class QuotationController {
     }
   }
 
-    async submitInvoicePaymentProof(req, res) {
+  async submitInvoicePaymentProof(req, res) {
     try {
       const filePart = await req.file();
 
@@ -684,6 +683,7 @@ class QuotationController {
           "Only JPG, PNG, or PDF files are allowed",
         );
       }
+
       if (buffer.length > MAX_PROOF_FILE_SIZE) {
         return responseHandler(
           res,
@@ -753,7 +753,7 @@ class QuotationController {
     }
   }
 
-    async verifyPaymentProof(req, res) {
+  async verifyPaymentProof(req, res) {
     try {
       const proof = await quotationService.verifyPaymentProof(
         req.params.id,
