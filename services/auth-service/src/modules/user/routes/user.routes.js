@@ -1,16 +1,17 @@
 const userController = require('../controllers/user.controller');
 const authMiddleware = require('../../../middlewares/auth.middleware');
+const blockReadOnly = require('../../../middlewares/readOnly.middleware'); // NEW line added to import the read-only middleware
 const { userValidation, subSuperAdminValidation } = require('../validators/user.validation');
 
 async function userRoutes(fastify, options) {
     // Users CRUD
     fastify.get('/users', { preHandler: authMiddleware }, userController.getUsers);
     fastify.get('/users/:id', { preHandler: authMiddleware }, userController.getUser);
-    
-    fastify.post('/users', { 
-        preHandler: [authMiddleware, userValidation] 
+
+    fastify.post('/users', {
+        preHandler: [authMiddleware, blockReadOnly, userValidation] // NEW
     }, userController.createUser);
-    
+
     fastify.post('/users/sub-super-admin', {
         preHandler: [authMiddleware, subSuperAdminValidation]
     }, userController.createSubSuperAdmin);
@@ -25,12 +26,12 @@ async function userRoutes(fastify, options) {
             userValidation
         ]
     }, userController.createSubAdmin);
-    
-    fastify.put('/users/:id', { 
-        preHandler: [authMiddleware, userValidation] 
+
+    fastify.put('/users/:id', {
+        preHandler: [authMiddleware, blockReadOnly, userValidation] // NEW
     }, userController.updateUser);
-    
-    fastify.delete('/users/:id', { preHandler: authMiddleware }, userController.deleteUser);
+
+    fastify.delete('/users/:id', { preHandler: [authMiddleware, blockReadOnly] }, userController.deleteUser); // NEW
 
     fastify.get('/users/company/:companyId/staff', { preHandler: authMiddleware }, userController.getCompanyStaff);
 
