@@ -1221,7 +1221,8 @@ class ContractPdfService {
             });
 
             await page.setContent(html, {
-                waitUntil: "networkidle0",
+                waitUntil: "load",
+                timeout: 30000,
             });
 
             const pdfBuffer = await page.pdf({
