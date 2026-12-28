@@ -45,6 +45,20 @@ async function notifyUser(
 
   let notification;
   try {
+    const duplicate = await prisma.notification.findFirst({
+      where: {
+        companyId: companyId || null,
+        userId,
+        role: role ? normalizeRoleForStorage(role) : null,
+        title,
+        message,
+        entityId,
+        createdAt: { gte: new Date(Date.now() - 30 * 1000) },
+      },
+    });
+
+    if (duplicate) return duplicate;
+
     notification = await prisma.notification.create({
       data: {
         companyId: companyId || null,
