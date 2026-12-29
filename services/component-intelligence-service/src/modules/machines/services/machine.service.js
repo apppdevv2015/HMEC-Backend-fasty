@@ -30,14 +30,14 @@ async function publishRedisAlert(channel, payload) {
   } finally {
     try {
       await client.disconnect();
-    } catch (e) {}
+    } catch (e) { }
   }
 }
 
 class MachineService {
   async addMachine(data) {
 
-  
+
     const rawImg =
       data.imageUrl || data.image_url || data.image || data.photo || null;
     const savedImgUrl = saveMachineImageFile(rawImg);
@@ -62,7 +62,7 @@ class MachineService {
     if (data.status) dbData.status = data.status;
     const machine = await machineRepository.create(dbData);
 
-   
+
     await notifyRoles(prisma, redisModule, {
       companyId: machine.companyId,
       roles: ["ADMIN", "SUB_ADMIN"],
@@ -268,48 +268,48 @@ class MachineService {
     if (data.assignedArtisanName !== undefined)
       artisanName = data.assignedArtisanName;
 
-for (const uId of uniqueUserIds) {
-  let foundUser = null;
-  try {
-    foundUser = await prisma.user.findUnique({
-      where: { id: uId },
-      include: { role: true },
-    });
-  } catch (e) {}
+    for (const uId of uniqueUserIds) {
+      let foundUser = null;
+      try {
+        foundUser = await prisma.user.findUnique({
+          where: { id: uId },
+          include: { role: true },
+        });
+      } catch (e) { }
 
-  if (!foundUser) {
-    throw new Error(`User with ID '${uId}' not found. Cannot assign a non-existent user.`);
-  }
+      if (!foundUser) {
+        throw new Error(`User with ID '${uId}' not found. Cannot assign a non-existent user.`);
+      }
 
-  if (
-    companyId &&
-    foundUser.companyId &&
-    foundUser.companyId !== companyId
-  ) {
-    throw new Error(
-      `Access denied. User '${foundUser.firstName}' belongs to a different company.`,
-    );
-  }
-  const fullName =
-    `${foundUser.firstName} ${foundUser.lastName || ""}`.trim();
-  const roleName = (foundUser.role?.name || "").toLowerCase();
+      if (
+        companyId &&
+        foundUser.companyId &&
+        foundUser.companyId !== companyId
+      ) {
+        throw new Error(
+          `Access denied. User '${foundUser.firstName}' belongs to a different company.`,
+        );
+      }
+      const fullName =
+        `${foundUser.firstName} ${foundUser.lastName || ""}`.trim();
+      const roleName = (foundUser.role?.name || "").toLowerCase();
 
-  if (roleName.includes("operator")) {
-    operatorId = foundUser.id;
-    operatorName = fullName;
-  } else if (
-    roleName.includes("artisan") ||
-    roleName.includes("engineer") ||
-    roleName.includes("technician")
-  ) {
-    artisanId = foundUser.id;
-    artisanName = fullName;
-  } else {
-    throw new Error(
-      `User '${fullName}' has role '${foundUser.role?.name || "User"}' and cannot be assigned to a machine. Only Operators and Artisans can be assigned.`,
-    );
-  }
-}
+      if (roleName.includes("operator")) {
+        operatorId = foundUser.id;
+        operatorName = fullName;
+      } else if (
+        roleName.includes("artisan") ||
+        roleName.includes("engineer") ||
+        roleName.includes("technician")
+      ) {
+        artisanId = foundUser.id;
+        artisanName = fullName;
+      } else {
+        throw new Error(
+          `User '${fullName}' has role '${foundUser.role?.name || "User"}' and cannot be assigned to a machine. Only Operators and Artisans can be assigned.`,
+        );
+      }
+    }
 
     const dbData = {
       assignedOperatorId: operatorId,
@@ -380,12 +380,12 @@ for (const uId of uniqueUserIds) {
             OR: [{ serialNumber: id }, { name: id }],
           },
         });
-      } catch (e) {}
+      } catch (e) { }
     }
 
     if (!targetMachine) {
-    throw new Error("Machine not found.");
-}
+      throw new Error("Machine not found.");
+    }
 
     const role = String(options.role || "").toLowerCase();
     let dbData = {};
@@ -521,8 +521,8 @@ for (const uId of uniqueUserIds) {
         companyCode: machine.companyCode || null,
         equipmentType: machine.equipmentType || "Mining Machine",
         site: machine.site || "Main Operating Site",
-        status: machine.status || "Healthy",
-        healthScore: machine.healthScore ?? 100,
+        status: inspected ? machine.status || "Healthy" : "Not inspected",
+        healthScore: inspected ? (machine.healthScore ?? null) : null,
         components: machine.components || [],
         assignedOperatorId: machine.assignedOperatorId || null,
         assignedOperatorName: machine.assignedOperatorName || null,
@@ -562,7 +562,7 @@ for (const uId of uniqueUserIds) {
       equipmentType: machine.equipmentType || "Mining Machine",
       site: machine.site || "Main Operating Site",
       status: machine.status || "Healthy",
-      healthScore: machine.healthScore ?? 100,
+      healthScore: machine.healthScore,
       updatedAt: machine.updatedAt || null,
     }));
   }
@@ -611,7 +611,7 @@ for (const uId of uniqueUserIds) {
               "Operator";
             if (!resolvedCompanyId) resolvedCompanyId = foundUser.companyId;
           }
-        } catch (e) {}
+        } catch (e) { }
       }
 
       const targetList = activeMachines;
