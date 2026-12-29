@@ -511,34 +511,40 @@ class MachineService {
         );
       }
 
-      return assignedMachines.map((machine) => ({
-        machineId: machine.id,
-        machineName: machine.name,
-        model: machine.model,
-        serialNumber: machine.serialNumber,
-        companyId: machine.companyId || null,
-        companyName: machine.companyName || null,
-        companyCode: machine.companyCode || null,
-        equipmentType: machine.equipmentType || "Mining Machine",
-        site: machine.site || "Main Operating Site",
-        status: inspected ? machine.status || "Healthy" : "Not inspected",
-        healthScore: inspected ? (machine.healthScore ?? null) : null,
-        components: machine.components || [],
-        assignedOperatorId: machine.assignedOperatorId || null,
-        assignedOperatorName: machine.assignedOperatorName || null,
-        assignedArtisanId: machine.assignedArtisanId || null,
-        assignedArtisanName: machine.assignedArtisanName || null,
-        assignedSupervisorId: machine.assignedSupervisorId || null,
-        assignedSupervisorName: machine.assignedSupervisorName || "Supervisor",
-        assignedBySupervisor: machine.assignedSupervisorName
-          ? `${machine.assignedSupervisorName} (${machine.assignedSupervisorId || "Supervisor"})`
-          : "Supervisor",
-        assignedAt:
-          machine.assignedAt ||
-          machine.updatedAt ||
-          new Date().toISOString().split("T")[0],
-        updatedAt: machine.updatedAt || null,
-      }));
+      return assignedMachines.map((machine) => {
+        const inspected = (machine.components || []).some(
+          (c) => c.lastInspectedAt,
+        );
+
+        return {
+          machineId: machine.id,
+          machineName: machine.name,
+          model: machine.model,
+          serialNumber: machine.serialNumber,
+          companyId: machine.companyId || null,
+          companyName: machine.companyName || null,
+          companyCode: machine.companyCode || null,
+          equipmentType: machine.equipmentType || "Mining Machine",
+          site: machine.site || "Main Operating Site",
+          status: inspected ? machine.status || "Healthy" : "Not inspected",
+          healthScore: inspected ? (machine.healthScore ?? null) : null,
+          components: machine.components || [],
+          assignedOperatorId: machine.assignedOperatorId || null,
+          assignedOperatorName: machine.assignedOperatorName || null,
+          assignedArtisanId: machine.assignedArtisanId || null,
+          assignedArtisanName: machine.assignedArtisanName || null,
+          assignedSupervisorId: machine.assignedSupervisorId || null,
+          assignedSupervisorName: machine.assignedSupervisorName || "Supervisor",
+          assignedBySupervisor: machine.assignedSupervisorName
+            ? `${machine.assignedSupervisorName} (${machine.assignedSupervisorId || "Supervisor"})`
+            : "Supervisor",
+          assignedAt:
+            machine.assignedAt ||
+            machine.updatedAt ||
+            new Date().toISOString().split("T")[0],
+          updatedAt: machine.updatedAt || null,
+        };
+      });
     } catch (err) {
       console.error("[GET_ALL_ASSIGNED_MACHINES_ERR]:", err.message);
       return [];
